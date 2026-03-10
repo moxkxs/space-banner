@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html>
+<head><title>Space Banner</title></head>
+<body style="margin:20px;background:#111;color:#999;font-family:monospace">
+<div id="banner" style="width:1500px;height:500px;background:radial-gradient(ellipse at 30% 50%,#0d0d1a,#060610,#020208);position:relative;overflow:hidden"></div>
+<br>
+<button onclick="generate()" style="padding:8px 16px;font-size:14px;cursor:pointer;margin-right:10px">Regenerate</button>
+<button onclick="save()" style="padding:8px 16px;font-size:14px;cursor:pointer">Download PNG</button>
+<script>
+var chars = [".","\u00B7","\u2219","\u22C5","\u00B0","\u2218","\u2726","\u2727","+","*","\u22B9","\u207A","\u02DA","\u2022"];
+var dustChars = [".","\u00B7","\u2219","\u22C5","\u00B0","\u02DA","~","\u2248","\u223C","\u2591","\u2592"];
+var brightChars = ["\u2726","\u2727","*","+","\u22B9"];
+var cometChars = ["\u2500","\u2500","\u2500","\u2500","=","=","-","\u25B8"];
+
+var C = {
+    coolWhite:[200,215,235], warmWhite:[235,225,205], blue:[130,170,255],
+    orange:[255,150,80], purple:[190,130,255], gold:[255,215,100],
+    cyan:[90,215,235], pink:[255,150,175], red:[255,95,75],
+    deepBlue:[80,100,220], mint:[120,255,200], lavender:[170,150,255],
+    peach:[255,190,140], hotPink:[255,100,150], ice:[180,220,255]
+};
+var allColors = Object.values(C);
+
+var el = document.getElementById("banner");
+
+function mw(x, y) {
+    var nx = x / 1500, ny = y / 500;
+    var cy = 0.68 - nx * 0.45 + Math.sin(nx * 3.5) * 0.09 + Math.sin(nx * 7) * 0.025;
+    var dist = Math.abs(ny - cy);
+    var width = 0.16 + Math.sin(nx * 4) * 0.04 + Math.sin(nx * 9) * 0.015;
+    if (dist > width) return 0;
+    var d = 1 - (dist / width);
+    var along = 1 - Math.abs(nx - 0.48) * 0.9;
+    return d * d * Math.max(0, along);
+}
+
+function add(x, y, char, sz, col, op) {
+    var s = document.createElement("span");
+    s.textContent = char;
+    s.style.cssText = "position:absolute;left:"+x+"px;top:"+y+"px;color:rgba("+col[0]+","+col[1]+","+col[2]+","+op.toFixed(3)+");font-size:"+sz+"px;font-family:'Courier New',Courier,monospace;line-height:1;pointer-events:none";
+    el.appendChild(s);
+}
+
+function addGlow(x, y, char, sz, col, op) {
+    add(x, y, char, sz, col, op);
+    var s = el.lastChild;
+    s.style.textShadow = "0 0 "+Math.round(sz*0.6)+"px rgba("+col[0]+","+col[1]+","+col[2]+","+Math.min(1,op*0.7).toFixed(3)+")";
+}
+
+function generate() {
+    el.innerHTML = "";
+
+    var nebulae = [
+        {x:250,y:350,r:140,col:C.purple,chars:["~","\u2248","\u223C","\u00B7",".","\u2591"]},
+        {x:1200,y:120,r:120,col:C.orange,chars:["~","\u2248","\u00B7",".","\u2219","\u2591"]},
+        {x:750,y:420,r:100,col:C.deepBlue,chars:["~","\u223C","\u00B7",".","\u00B0","\u2591"]},
+        {x:1050,y:380,r:90,col:C.hotPink,chars:["~","\u2248",".","\u00B7","\u2591"]},
+        {x:400,y:100,r:110,col:C.cyan,chars:[".","\u00B7","\u223C","~","\u2591"]},
+        {x:900,y:80,r:80,col:C.mint,chars:[".","\u00B7","~","\u2591"]},
+    ];
+    nebulae.forEach(function(n) {
+        for (var i = 0; i < 600; i++) {
+            var x = n.x + (Math.random()-0.5) * n.r * 2.2;
+            var y = n.y + (Math.random()-0.5) * n.r * 1.2;
+            if (x < 0 || x > 1500 || y < 0 || y > 500) continue;
+            var dist = Math.sqrt(Math.pow((x-n.x)/n.r,2) + Math.pow((y-n.y)/(n.r*0.6),2));
+            if (dist > 1) continue;
+            var fade = (1 - dist);
+            var char = n.chars[Math.random() * n.chars.length | 0];
+            add(x, y, char, 10 + Math.random()*12, n.col, fade * fade * (0.08 + Math.random()*0.15));
+        }
+    });
+
+    for (var i = 0; i < 15000; i++) {
+        var x = Math.random() * 1500, y = Math.random() * 500;
+        var d = mw(x, y);
+        if (d < 0.02 || Math.random() > d * 2) continue;
+        var col = Math.random() < 0.5 ? C.coolWhite : allColors[Math.random() * allColors.length | 0];
+        add(x, y, dustChars[Math.random()*dustChars.length|0], 10+Math.random()*12, col, d*(0.08+Math.random()*0.3));
+    }
+
+    for (var i = 0; i < 8000; i++) {
+        var x = Math.random()*1500, y = Math.random()*500;
+        var d = mw(x, y);
+        if (d < 0.06 || Math.random() > d*1.2) continue;
+        var col = allColors[Math.random()*allColors.length|0];
+        add(x, y, chars[Math.random()*chars.length|0], 12+Math.random()*16, col, d*(0.25+Math.random()*0.65));
+    }
+
+    for (var i = 0; i < 800; i++) {
+        var x = Math.random()*1500, y = Math.random()*500;
+        var d = mw(x, y);
+        if (d < 0.2 || Math.random() > d*0.9) continue;
+        var col = allColors[Math.random()*allColors.length|0];
+        addGlow(x, y, brightChars[Math.random()*brightChars.length|0], 16+Math.random()*16, col, d*(0.5+Math.random()*0.5));
+    }
+
+    for (var i = 0; i < 4000; i++) {
+        var x = Math.random()*1500, y = Math.random()*500;
+        var col = allColors[Math.random()*allColors.length|0];
+        add(x, y, chars[Math.random()*chars.length|0], 10+Math.random()*14, col, 0.15+Math.random()*0.6);
+    }
+
+    for (var i = 0; i < 250; i++) {
+        var x = 10+Math.random()*1480, y = 10+Math.random()*480;
+        var col = allColors[Math.random()*allColors.length|0];
+        addGlow(x, y, brightChars[Math.random()*brightChars.length|0], 18+Math.random()*18, col, 0.55+Math.random()*0.45);
+    }
+
+    for (var i = 0; i < 40; i++) {
+        var x = 30+Math.random()*1440, y = 20+Math.random()*460;
+        var cols = [C.coolWhite,C.blue,C.gold,C.purple,C.cyan,C.orange,C.pink,C.ice];
+        var col = cols[Math.random()*cols.length|0];
+        addGlow(x, y, ["\u2726","\u2727","*"][Math.random()*3|0], 28+Math.random()*16, col, 0.85+Math.random()*0.15);
+    }
+
+    var numComets = 3 + Math.random() * 4 | 0;
+    for (var c = 0; c < numComets; c++) {
+        var sx = 200 + Math.random() * 1200;
+        var sy = 20 + Math.random() * 300;
+        var angle = -0.1 - Math.random() * 0.3;
+        var len = 60 + Math.random() * 120;
+        var col = [C.coolWhite,C.ice,C.cyan,C.gold][Math.random()*4|0];
+        addGlow(sx, sy, "\u2726", 20+Math.random()*10, col, 0.9);
+        for (var t = 1; t < len; t += 6 + Math.random()*4) {
+            var tx = sx - t * Math.cos(angle);
+            var ty = sy - t * Math.sin(angle);
+            if (tx < 0 || tx > 1500 || ty < 0 || ty > 500) break;
+            var fade = 1 - t/len;
+            var ch = cometChars[Math.min(cometChars.length-1, Math.random()*cometChars.length|0)];
+            add(tx, ty, ch, 10+fade*10, col, fade*fade*0.7);
+        }
+    }
+
+    for (var c = 0; c < 6; c++) {
+        var cx = 60 + Math.random()*1380, cy = 40 + Math.random()*420;
+        var col = allColors[Math.random()*allColors.length|0];
+        var count = 80 + Math.random()*120|0;
+        var spread = 20 + Math.random()*25;
+        for (var i = 0; i < count; i++) {
+            var x = cx + (Math.random()-0.5)*spread*2;
+            var y = cy + (Math.random()-0.5)*spread*1.2;
+            var dist = Math.sqrt(Math.pow((x-cx)/spread,2)+Math.pow((y-cy)/(spread*0.6),2));
+            if (dist > 1) continue;
+            var fade = 1-dist;
+            var ch = Math.random()<0.3 ? brightChars[Math.random()*brightChars.length|0] : chars[Math.random()*chars.length|0];
+            add(x, y, ch, 10+Math.random()*12, col, fade*(0.3+Math.random()*0.6));
+        }
+    }
+
+    for (var c = 0; c < 3; c++) {
+        var bx = 100 + Math.random()*1300, by = 50 + Math.random()*400;
+        var points = [];
+        var npts = 4 + Math.random()*4|0;
+        for (var p = 0; p < npts; p++) {
+            points.push({x: bx + (Math.random()-0.5)*200, y: by + (Math.random()-0.5)*120});
+        }
+        var col = [C.coolWhite,C.ice,C.lavender][Math.random()*3|0];
+        for (var p = 0; p < points.length-1; p++) {
+            var ax = points[p].x, ay = points[p].y;
+            var bxx = points[p+1].x, byy = points[p+1].y;
+            var dist = Math.sqrt(Math.pow(bxx-ax,2)+Math.pow(byy-ay,2));
+            var steps = dist / 8;
+            for (var s = 0; s < steps; s++) {
+                var t = s/steps;
+                var lx = ax + (bxx-ax)*t;
+                var ly = ay + (byy-ay)*t;
+                add(lx, ly, [".","\u00B7","\u2219"][Math.random()*3|0], 10, col, 0.2+Math.random()*0.15);
+            }
+        }
+        points.forEach(function(pt) {
+            addGlow(pt.x, pt.y, ["\u2726","\u2727","*"][Math.random()*3|0], 18+Math.random()*10, col, 0.7+Math.random()*0.3);
+        });
+    }
+}
+
+function save() {
+    var scale = 3;
+    var c = document.createElement("canvas");
+    c.width = 1500*scale; c.height = 500*scale;
+    var ctx = c.getContext("2d");
+    ctx.scale(scale, scale);
+    var g = ctx.createRadialGradient(450,250,0,450,250,900);
+    g.addColorStop(0,"#0d0d1a"); g.addColorStop(0.5,"#060610"); g.addColorStop(1,"#020208");
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,1500,500);
+    var spans = el.querySelectorAll("span");
+    spans.forEach(function(s) {
+        var sz = parseFloat(s.style.fontSize);
+        ctx.font = sz+"px 'Courier New',Courier,monospace";
+        ctx.fillStyle = s.style.color;
+        if (s.style.textShadow && s.style.textShadow !== "none") {
+            var m = s.style.textShadow.match(/(\d+)px/);
+            if (m) {
+                ctx.shadowColor = s.style.color;
+                ctx.shadowBlur = parseInt(m[1]) * 1.5;
+            }
+        }
+        ctx.fillText(s.textContent, parseFloat(s.style.left), parseFloat(s.style.top)+sz*0.85);
+        ctx.shadowBlur = 0;
+    });
+    var a = document.createElement("a");
+    a.download = "space_banner.png";
+    a.href = c.toDataURL("image/png");
+    a.click();
+}
+
+generate();
+</script>
+</body>
+</html>
