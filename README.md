@@ -1,2 +1,2 @@
 # space-banner
-HTML to generate an ASCII art space landscape twitter banner
+HTML I use to generate my ASCII twitter banner
